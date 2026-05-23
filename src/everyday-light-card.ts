@@ -52,7 +52,7 @@ const DEFAULT_PARALLEL_SAVED_COLORS: ColorTuple[] = [
   [200, 100, 220],  // purple
 ];
 
-const VERSION = '1.0.12';
+const VERSION = '1.0.13';
 
 console.info(
   `%c EVERYDAY-LIGHT-CARD %c v${VERSION} `,
@@ -1755,6 +1755,7 @@ export class EverydayLightCard extends LitElement implements LovelaceCard {
           .hideParent=${cfg.parent_node === 'hide'}
           .showIcons=${cfg.show_icons !== false}
           .showMindmap=${cfg.show_mindmap !== false}
+          .defaultMode=${cfg.mode}
         ></everyday-group-layout-expanded>
       `;
       if (cfg.embedded === true) {

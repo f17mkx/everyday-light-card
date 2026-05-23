@@ -271,7 +271,7 @@ export class EverydayGroupLayoutExpanded extends LitElement {
     hassProvider: () => this.hass,
     entityIdProvider: () => this.groupEntityId,
     currentSliderModeProvider: () => {
-      const m = this._memberModes[this.groupEntityId];
+      const m = this._currentMode(this.groupEntityId);
       return (m === 'temperature' || m === 'hue' || m === 'saturation') ? m : 'brightness';
     },
     onTap: () => this._onGroupTap(new Event('synthetic-tap')),
@@ -308,7 +308,7 @@ export class EverydayGroupLayoutExpanded extends LitElement {
     hassProvider: () => this.hass,
     entityIdProvider: () => this.groupEntityId,
     currentSliderModeProvider: () => {
-      const m = this._memberModes[this.groupEntityId];
+      const m = this._currentMode(this.groupEntityId);
       return (m === 'temperature' || m === 'hue' || m === 'saturation') ? m : 'brightness';
     },
     onTap: () => this._onGroupTap(new Event('synthetic-tap')),
@@ -380,6 +380,22 @@ export class EverydayGroupLayoutExpanded extends LitElement {
    * whatever mode was last cycled to.
    */
   @property({ type: Boolean, attribute: 'persistent-slider-mode' }) persistentSliderMode = false;
+
+  /**
+   * Stefan-2026-05-21 (PA-temp-slider-group-fix): top-level `mode` config
+   * threaded from the host card so group entities + nested-group members
+   * honor `mode: temperature` (or hue / saturation). When unset, falls back
+   * to 'brightness'. Read via `_currentMode(id)` so user-driven picker
+   * choices (which write to `_memberModes[id]`) still take precedence.
+   *
+   * Why this exists: pre-fix, `cfg.mode` was only respected on the single-
+   * light fallback render path. The group branch never threaded it through,
+   * so `mode: temperature` on `light.all` (a HA group) silently rendered
+   * the brightness slider. Same broke for nested-group members whose
+   * recursive child-card hit the group branch (e.g. light.all as a
+   * member of light.main).
+   */
+  @property({ type: String, attribute: 'default-mode' }) defaultMode?: SliderMode;
 
   /**
    * Where the group ("main light") icon sits in both compact and expanded views.
@@ -1027,8 +1043,14 @@ export class EverydayGroupLayoutExpanded extends LitElement {
         if (!isFirstPass && prev === 'on' && next === 'off') {
           const cur = this._memberModes[id];
           if (cur && cur !== 'brightness') {
+            // Stefan-2026-05-21 (PA-temp-slider-group-fix): clear the
+            // entry instead of writing 'brightness' so the next read
+            // resolves to host-configured `defaultMode` (which may itself
+            // be 'temperature' / 'hue' / 'saturation'). Pre-fix this
+            // always snapped back to 'brightness', overriding the
+            // configured mode for the rest of the session.
             if (!modesPatch) modesPatch = { ...this._memberModes };
-            modesPatch[id] = 'brightness';
+            delete modesPatch[id];
           }
         }
         this._lastStates[id] = next;
@@ -1043,10 +1065,16 @@ export class EverydayGroupLayoutExpanded extends LitElement {
         // Symmetric reverse (colour → color_temp) is intentionally NOT applied:
         // the user controls when they want the temperature slider back via the
         // mode-picker, so we don't yank them out of brightness unprompted.
+        // Stefan-2026-05-21 (PA-temp-slider-group-fix): read via _currentMode
+        // so the leaving-temp revert fires when temp is sourced from
+        // defaultMode; write 'brightness' explicitly (overrides defaultMode)
+        // because here the light has just been driven out of color_temp by an
+        // explicit user pick, so reverting all the way to defaultMode would
+        // bounce the slider straight back to 'temperature' on the next render.
         const nextColorMode = (this.hass?.states[id]?.attributes?.color_mode as string | undefined) ?? '';
         const prevColorMode = this._lastColorModes[id] ?? '';
         const leavingTemp = prevColorMode === 'color_temp' && nextColorMode !== '' && nextColorMode !== 'color_temp';
-        if (leavingTemp && this._memberModes[id] === 'temperature') {
+        if (leavingTemp && this._currentMode(id) === 'temperature') {
           if (!modesPatch) modesPatch = { ...this._memberModes };
           modesPatch[id] = 'brightness';
         }
@@ -2613,7 +2641,7 @@ export class EverydayGroupLayoutExpanded extends LitElement {
       // Stefan-2026-05-10 P15.6-r35 (R196): supply the slider's current
       // mode so the picker's cycle-slot can render the next-mode icon.
       currentSliderModeProvider: () => {
-        const m = this._memberModes[id];
+        const m = this._currentMode(id);
         return (m === 'temperature' || m === 'hue' || m === 'saturation') ? m : 'brightness';
       },
       onTap: () => {
@@ -2773,8 +2801,12 @@ export class EverydayGroupLayoutExpanded extends LitElement {
     if (mode === 'temp') {
       // Toggle temp ↔ brightness via _setMemberMode so the temp-on path
       // re-applies the previous color_temp_kelvin to the light.
+      // Stefan-2026-05-21 (PA-temp-slider-group-fix): read via _currentMode
+      // so a configured `defaultMode: temperature` correctly toggles to
+      // brightness on first click instead of writing 'temperature' onto
+      // an already-temperature visible state (a no-op for the user).
       const next: SliderMode =
-        this._memberModes[entityId] === 'temperature' ? 'brightness' : 'temperature';
+        this._currentMode(entityId) === 'temperature' ? 'brightness' : 'temperature';
       this._setMemberMode(entityId, next);
       return;
     }
@@ -2978,7 +3010,10 @@ export class EverydayGroupLayoutExpanded extends LitElement {
       });
       // Picking a kelvin entry: keep slider in temperature mode (or
       // switch to it) so the user sees the kelvin value they picked.
-      if (this._memberModes[target] !== 'temperature') {
+      // Stefan-2026-05-21 (PA-temp-slider-group-fix): _currentMode so a
+      // defaultMode='temperature' card doesn't redundantly write the
+      // same mode in (no-op anyway, but it locks the resolution chain).
+      if (this._currentMode(target) !== 'temperature') {
         this._memberModes = { ...this._memberModes, [target]: 'temperature' };
       }
     } else {
@@ -2990,7 +3025,10 @@ export class EverydayGroupLayoutExpanded extends LitElement {
       // wants colour, not temperature. If the slider was on temperature
       // mode, revert to brightness so the slider isn't showing stale
       // temp data for a bulb that's now in colour mode.
-      if (this._memberModes[target] === 'temperature') {
+      // Stefan-2026-05-21: read via _currentMode so the revert also fires
+      // when temp is sourced from defaultMode rather than an explicit
+      // _memberModes entry.
+      if (this._currentMode(target) === 'temperature') {
         this._memberModes = { ...this._memberModes, [target]: 'brightness' };
       }
     }
@@ -3049,7 +3087,7 @@ export class EverydayGroupLayoutExpanded extends LitElement {
       || colorMode === 'rgbww'
       || colorMode === 'xy';
     const isTempMode =
-      this._memberModes[target] === 'temperature'
+      this._currentMode(target) === 'temperature'
       || colorMode === 'color_temp'
       || (!isExplicitColorMode && typeof kelvin === 'number' && kelvin > 0);
     const newEntry: ColorEntry = isTempMode && typeof kelvin === 'number' && kelvin > 0
@@ -3246,7 +3284,9 @@ export class EverydayGroupLayoutExpanded extends LitElement {
     // Stefan-2026-05-08-evening: picking from the wheel implies colour, not
     // temperature - if the slider was on temp mode, revert to brightness
     // so the bulb-state and the slider mode stay in sync.
-    if (this._memberModes[target] === 'temperature') {
+    // Stefan-2026-05-21 (PA-temp-slider-group-fix): _currentMode so the
+    // revert fires even when temp is sourced from defaultMode.
+    if (this._currentMode(target) === 'temperature') {
       this._memberModes = { ...this._memberModes, [target]: 'brightness' };
     }
     // Persistent (default) keeps the popup open so the user can keep
@@ -3422,7 +3462,22 @@ export class EverydayGroupLayoutExpanded extends LitElement {
   }
 
   private _modeFor(entityId: string): SliderMode {
-    return this._memberModes[entityId] ?? 'brightness';
+    return this._currentMode(entityId);
+  }
+
+  /**
+   * Stefan-2026-05-21 (PA-temp-slider-group-fix): canonical current-mode
+   * resolver. User-picked mode (written to `_memberModes[id]` via picker
+   * interaction) wins; otherwise falls through to the host-configured
+   * `defaultMode` (from `config.mode`); otherwise 'brightness'.
+   *
+   * Used everywhere a slider mode is read for rendering, comparison, or
+   * cycle/toggle decisions so a configured `mode: temperature` is honored
+   * uniformly for the compact-group slider, expanded-view member sliders,
+   * picker "current slot" indicators, and the auto-revert paths.
+   */
+  private _currentMode(entityId: string): SliderMode {
+    return this._memberModes[entityId] ?? this.defaultMode ?? 'brightness';
   }
 
   /**
@@ -3609,7 +3664,7 @@ export class EverydayGroupLayoutExpanded extends LitElement {
   private _cycleNextMode(entityId: string): SliderMode {
     const state = this.hass?.states[entityId];
     const colorMode = state?.attributes?.color_mode as string | undefined;
-    const current: SliderMode = this._memberModes[entityId] ?? 'brightness';
+    const current: SliderMode = this._currentMode(entityId);
     // Stefan-2026-05-10 P15.6-r48 (R229): user-defined cycle list takes
     // precedence over color_mode heuristic. Step to the next entry,
     // wrapping to index 0 at the end. If `current` isn't in the list
@@ -3672,7 +3727,11 @@ export class EverydayGroupLayoutExpanded extends LitElement {
     // Compact slider's mode is reactive to _memberModes[groupId] so the
     // group-picker's Temp option (Stefan-2026-05-09) can flip the slider
     // into temperature mode without losing the brightness mode default.
-    const compactSliderMode = (this._memberModes[groupId] ?? 'brightness') as SliderMode;
+    // Stefan-2026-05-21 (PA-temp-slider-group-fix): _currentMode threads
+    // the host-configured `defaultMode` so `mode: temperature` on a group
+    // entity (e.g. light.all with group.layout: compact) renders the
+    // temperature slider on first paint, not brightness.
+    const compactSliderMode = this._currentMode(groupId);
     // Order depends on iconPosition. 'bottom' (default) = original P5
     // compact: slider on top, group icon below. 'top' = group icon on top,
     // slider below (anchors group-Y on expand, opt-in via config).
