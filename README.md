@@ -5,6 +5,7 @@
 [![Version](https://img.shields.io/github/v/release/f17mkx/everyday-light-card?style=flat-square&color=blue)](https://github.com/f17mkx/everyday-light-card/releases)
 [![License: MIT](https://img.shields.io/github/license/f17mkx/everyday-light-card?style=flat-square)](LICENSE)
 [![HA min](https://img.shields.io/badge/Home%20Assistant-2024.10.0+-41BDF5?style=flat-square&logo=home-assistant&logoColor=white)](https://www.home-assistant.io/)
+[![HACS Default](https://img.shields.io/badge/HACS-Default-41BDF5?style=flat-square&logo=home-assistant&logoColor=white)](https://my.home-assistant.io/redirect/hacs_repository/?owner=f17mkx&repository=everyday-light-card&category=plugin)
 [![GitHub Sponsors](https://img.shields.io/github/sponsors/f17mkx?style=flat-square&logo=github&color=ea4aaa&label=Sponsor)](https://github.com/sponsors/f17mkx)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me-a%20Coffee-FFDD00?style=flat-square&logo=buymeacoffee&logoColor=black)](https://www.buymeacoffee.com/f17mkx)
 
@@ -51,15 +52,14 @@ Set `default_view_mode: color-wheel` or `default_view_mode: saved-colors` to mak
 
 ## Install (via HACS)
 
-> Status: pending HACS-Default review (queue: several months, [PR tracker](https://github.com/hacs/default/pulls)). Until then, add as **custom repository**.
+Everyday Light Card is listed in the **HACS Default** store. No custom repository needed.
 
-1. HACS → ⋮ menu → Custom repositories → URL `https://github.com/f17mkx/everyday-light-card`, type `Lovelace`.
-2. Search "Everyday Light Card" → install.
-3. Add to your Lovelace resources (HACS does this for you on most setups).
-4. Hard-refresh (Cmd/Ctrl+Shift+R).
-5. Add the card to a dashboard.
+[![Open your Home Assistant instance and open the Everyday Light Card repository inside HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=f17mkx&repository=everyday-light-card&category=plugin)
 
-Once we're in HACS-Default, step 1 disappears.
+1. Click the button above, or open HACS and search for "Everyday Light Card".
+2. Click **Download**.
+3. Hard-refresh the browser (Cmd/Ctrl+Shift+R). HACS registers the Lovelace resource for you.
+4. Add the card to a dashboard.
 
 ## Install (manual)
 

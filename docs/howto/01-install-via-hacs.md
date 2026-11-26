@@ -9,12 +9,13 @@ The recommended path. HACS handles resource registration, updates, and uninstall
 
 ## Steps
 
-1. HACS → Frontend → ⋮ menu (top-right) → "Custom repositories".
-2. Add `https://github.com/f17mkx/everyday-light-card` as type `Lovelace`. Click "Add".
-3. Search "Everyday" in HACS → "Everyday Light Card" → click → click "Download" (bottom-right).
-4. Pick the latest tagged release.
-5. Hard-refresh the browser (Ctrl/Cmd+Shift+R). HA caches custom-card JS aggressively.
-6. Edit a dashboard → "+" → search "Everyday Slider" → done.
+The card is in the HACS Default store. No custom repository needed.
+
+1. Open the repository directly in HACS: [![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=f17mkx&repository=everyday-light-card&category=plugin)
+   Or: HACS → search "Everyday" → "Everyday Light Card".
+2. Click "Download" (bottom-right) and pick the latest tagged release.
+3. Hard-refresh the browser (Ctrl/Cmd+Shift+R). HA caches custom-card JS aggressively.
+4. Edit a dashboard → "+" → search "Everyday Slider" → done.
 
 ## Verify install
 

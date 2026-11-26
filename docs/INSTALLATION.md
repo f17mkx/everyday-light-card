@@ -4,15 +4,16 @@
 
 ## Via HACS
 
-> Status: pending HACS-Default review ([PR tracker](https://github.com/hacs/default/pulls)). Until then, add as a **custom repository**.
+The card is listed in the **HACS Default** store, so no custom repository is needed.
 
-1. Open HACS → ⋮ menu → Custom repositories.
-2. Add `https://github.com/f17mkx/everyday-light-card` as type `Lovelace`.
-3. Search "Everyday Light Card" → install.
-4. Refresh your browser (Ctrl/Cmd+R).
-5. Edit a dashboard → "+" → Search "Everyday Light Card" → done.
+[![Open your Home Assistant instance and open the Everyday Light Card repository inside HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=f17mkx&repository=everyday-light-card&category=plugin)
 
-HACS handles the resource registration automatically. Once the card is in HACS-Default, step 1 disappears (it'll show up in the default Frontend list).
+1. Click the button above, or open HACS and search for "Everyday Light Card".
+2. Click **Download**.
+3. Hard-refresh your browser (Ctrl/Cmd+Shift+R).
+4. Edit a dashboard → "+" → Search "Everyday Light Card" → done.
+
+HACS handles the resource registration automatically.
 
 ## Manual install
 
